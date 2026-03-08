@@ -1,0 +1,45 @@
+# ── Compiled output ──────────────────────────────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# ── IDE: IntelliJ IDEA ───────────────────────────────────────────────────────
+# (Keep .idea/modules.xml and .idea/*.xml if you want to share run configs)
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# ── IDE: Eclipse ─────────────────────────────────────────────────────────────
+.project
+.classpath
+.settings/
+.factorypath
+
+# ── IDE: VS Code ──────────────────────────────────────────────────────────────
+.vscode/
+
+# ── Maven ─────────────────────────────────────────────────────────────────────
+.mvn/wrapper/maven-wrapper.jar   # Downloaded at runtime — not committed
+!.mvn/wrapper/maven-wrapper.properties
+
+# ── Spring Boot ───────────────────────────────────────────────────────────────
+# Local environment overrides — NEVER commit secrets
+application-local.yml
+application-local.properties
+**/application-local*.yml
+**/application-local*.properties
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Docker volumes (local data) ───────────────────────────────────────────────
+infra/data/

@@ -1,0 +1,91 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: account-service
+
+  # ── Database ──────────────────────────────────────────────────────────
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bank_accounts
+    username: ${DB_USERNAME:bank}
+    password: ${DB_PASSWORD:bank}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Pool sizing: formula = (core_count * 2) + effective_spindle_count
+      # For a 4-core machine with SSD: (4*2)+1 = 9 connections
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 20000      # 20s before giving up on a connection
+      idle-timeout: 300000           # 5min idle before releasing
+      max-lifetime: 1200000          # 20min max connection lifetime
+      # Crucial for banking: validate connection before use
+      connection-test-query: SELECT 1
+
+  jpa:
+    hibernate:
+      ddl-auto: validate               # NEVER use create/update in production
+    show-sql: false                     # disable in production (use P6Spy for monitoring)
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 25               # batch inserts for performance
+        order_inserts: true
+        order_updates: true
+        # Lock timeout: fail fast rather than wait indefinitely for a lock
+        # Prevents cascading failures when a lock is held too long
+        lock_timeout: 5000             # 5 seconds
+
+  # ── Flyway ────────────────────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ── Kafka ─────────────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 1
+    consumer:
+      group-id: account-service-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.bank.common.events.*"
+        isolation.level: read_committed
+
+# ── Actuator / Observability ──────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      service: account-service
+      environment: ${ENVIRONMENT:local}
+
+# ── Logging ───────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.bank: DEBUG
+    org.springframework.kafka: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - [traceId=%X{traceId}] %msg%n"
